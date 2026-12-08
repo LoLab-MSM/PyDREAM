@@ -10,6 +10,9 @@ from concurrent.futures import TimeoutError
 import psutil
 import os
 
+_memory_log_count = 0
+MEMORY_LOG_INTERVAL = 10000
+
 
 class Model(object):
 
@@ -45,7 +48,11 @@ class Model(object):
                 print(f"Likelihood worker raised {type(error).__name__}: {error}", flush=True)
                 raise
 
-        # 🔍 Memory check after likelihood evaluation
-        print(f"Memory usage: {psutil.Process(os.getpid()).memory_info().rss / 1024 ** 2:.2f} MB", flush=True)
+        # Monitor memory usage periodically
+        global _memory_log_count
+        _memory_log_count += 1
+        if _memory_log_count == 1 or _memory_log_count % MEMORY_LOG_INTERVAL == 0:
+            rss_mb = psutil.Process(os.getpid()).memory_info().rss / 1024 ** 2
+            print(f"Memory usage: PID={os.getpid()}, evaluations={_memory_log_count}, RSS={rss_mb:.2f} MB", flush=True)
 
         return prior_logp, loglike
